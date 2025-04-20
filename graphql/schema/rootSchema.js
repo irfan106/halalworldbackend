@@ -1,7 +1,7 @@
-const { buildSchema } = require('graphql');
-const { typeDefs: restaurantTypeDefs } = require('./restaurantSchema');
-const { typeDefs: mosqueTypeDefs } = require('./mosqueSchema');
-const { typeDefs: eNumberTypeDefs } = require('./eNumberSchema');
+const { buildSchema } = require("graphql");
+const { typeDefs: restaurantTypeDefs } = require("./restaurantSchema");
+const { typeDefs: mosqueTypeDefs } = require("./mosqueSchema");
+const { typeDefs: eNumberTypeDefs } = require("./eNumberSchema");
 
 const mainSchema = `
     ${restaurantTypeDefs}
@@ -14,6 +14,8 @@ const mainSchema = `
         mosques(country: String!, prefectures: [String!], limit: Int!, offset: Int!): [Mosque]
         allMosques(country:String!): [Restaurant]
         enumbers: [ENumber!]!
+        getRestaurantPrefectures(country: String!): [String!]!
+        getMosquesPrefectures(country: String!): [String!]!
     }
 
     type Mutation {

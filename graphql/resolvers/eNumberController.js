@@ -1,38 +1,46 @@
-const ENumber = require('../../models/enumbers');
+const admin = require("firebase-admin");
+const db = admin.firestore();
+const collectionRef = db.collection("enumbers");
 
 module.exports = {
   enumbers: async () => {
     try {
-      const enumbers = await ENumber.find();
-      return enumbers.map(enumber => ({
-        ...enumber._doc,
-        _id: enumber.id,
-      }));
+      const snapshot = await collectionRef.get();
+      const enumbers = [];
+      snapshot.forEach((doc) => {
+        enumbers.push({
+          _id: doc.id,
+          ...doc.data(),
+        });
+      });
+      return enumbers;
     } catch (error) {
       throw error;
     }
   },
 
   createENumber: async ({ input }) => {
-    const { Number, Name, HalalStatusFirst, HalalStatusSecond, Tag, Type } = input;
+    const { Number, Name, HalalStatusFirst, HalalStatusSecond, Tag, Type } =
+      input;
 
-    const enumber = new ENumber({
+    const newENumber = {
       Number,
       Name,
       HalalStatusFirst,
       HalalStatusSecond,
       Tag,
-      Type
-    });
+      Type,
+    };
 
     try {
-      const savedENumber = await enumber.save();
+      const docRef = await collectionRef.add(newENumber);
+      const savedDoc = await docRef.get();
       return {
-        ...savedENumber._doc,
-        _id: savedENumber.id
+        _id: docRef.id,
+        ...savedDoc.data(),
       };
     } catch (error) {
       throw error;
     }
-  }
+  },
 };
