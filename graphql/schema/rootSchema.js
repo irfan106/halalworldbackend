@@ -1,7 +1,7 @@
-const { buildSchema } = require("graphql");
-const { typeDefs: restaurantTypeDefs } = require("./restaurantSchema");
-const { typeDefs: mosqueTypeDefs } = require("./mosqueSchema");
-const { typeDefs: eNumberTypeDefs } = require("./eNumberSchema");
+const {buildSchema} = require("graphql");
+const {typeDefs: restaurantTypeDefs} = require("./restaurantSchema");
+const {typeDefs: mosqueTypeDefs} = require("./mosqueSchema");
+const {typeDefs: eNumberTypeDefs} = require("./eNumberSchema");
 
 const mainSchema = `
     ${restaurantTypeDefs}
@@ -9,12 +9,20 @@ const mainSchema = `
     ${eNumberTypeDefs}
 
     type Query {
-        restaurants(country: String!, prefectures: [String!], limit: Int!, offset: Int!): [Restaurant]
+        restaurants(country: String!, prefectures:
+        [String!], limit: Int!, offset: Int!): [Restaurant]
+
         allrestaurant(country:String!): [Restaurant]
-        mosques(country: String!, prefectures: [String!], limit: Int!, offset: Int!): [Mosque]
+
+        mosques(country: String!, prefectures:
+        [String!], limit: Int!, offset: Int!): [Mosque]
+
         allMosques(country:String!): [Restaurant]
+
         enumbers: [ENumber!]!
+
         getRestaurantPrefectures(country: String!): [String!]!
+        
         getMosquesPrefectures(country: String!): [String!]!
     }
 

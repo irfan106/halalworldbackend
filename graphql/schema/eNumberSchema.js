@@ -1,5 +1,5 @@
 module.exports = {
-    typeDefs: `
+  typeDefs: `
       type ENumber {
           _id: ID!
           Number: String!
@@ -18,6 +18,5 @@ module.exports = {
           Tag: String
           Type: String
       }
-    `
-  };
-  
+    `,
+};

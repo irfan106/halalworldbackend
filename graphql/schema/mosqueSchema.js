@@ -1,5 +1,5 @@
 module.exports = {
-    typeDefs: `
+  typeDefs: `
     type Mosque {
         _id: ID!
         name: String!
@@ -20,5 +20,5 @@ module.exports = {
         contact: String
         officialPageLink: String
     }
-    `
+    `,
 };

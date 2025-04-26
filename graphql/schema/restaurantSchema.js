@@ -1,5 +1,5 @@
 module.exports = {
-    typeDefs: `
+  typeDefs: `
         scalar TotalSeats
 
         type Restaurant {
@@ -50,5 +50,5 @@ module.exports = {
             country: String!
             imgUrl: String
         }
-    `
+    `,
 };

@@ -15,12 +15,14 @@ module.exports = {
       });
       return enumbers;
     } catch (error) {
+      console.error("Failed to fetch enumbers:", error);
       throw error;
     }
   },
 
-  createENumber: async ({ input }) => {
-    const { Number, Name, HalalStatusFirst, HalalStatusSecond, Tag, Type } =
+
+  createENumber: async ({input}) => {
+    const {Number, Name, HalalStatusFirst, HalalStatusSecond, Tag, Type} =
       input;
 
     const newENumber = {
@@ -40,6 +42,7 @@ module.exports = {
         ...savedDoc.data(),
       };
     } catch (error) {
+      console.error("Failed to Create enumbers:", error);
       throw error;
     }
   },
