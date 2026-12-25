@@ -1,0 +1,2 @@
+# ESLint expects LF, also on Windows.
+* text=auto eol=lf

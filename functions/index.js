@@ -6,17 +6,9 @@ const cors = require("cors");
 const admin = require("firebase-admin");
 require("dotenv").config();
 
-if (process.env.FUNCTIONS_EMULATOR === "true") {
-  // Local emulator: no key needed, data comes from the Firestore emulator.
-  admin.initializeApp();
-} else {
-  // eslint-disable-next-line max-len
-  const serviceAccount = require("./halal-world-dc9dd-firebase-adminsdk-fbsvc-4032ee7a55.json");
-
-  admin.initializeApp({
-    credential: admin.credential.cert(serviceAccount),
-  });
-}
+// No key file: Google Cloud runs the function as its own service account, and
+// the emulator needs no credentials.
+admin.initializeApp();
 
 const db = admin.firestore();
 global.firestoreDB = db;
