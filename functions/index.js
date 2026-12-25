@@ -47,4 +47,7 @@ app.get("/", (req, res) => {
 });
 
 // Export as Cloud Function
-exports.api = functions.https.onRequest(app);
+// The emulator treats a request the browser cancelled as a stuck function, then
+// can shut down Firestore with it. A longer local limit makes that less likely.
+const timeoutSeconds = process.env.FUNCTIONS_EMULATOR === "true" ? 3600 : 60;
+exports.api = functions.https.onRequest({timeoutSeconds}, app);
