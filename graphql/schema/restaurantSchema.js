@@ -16,7 +16,7 @@ module.exports = {
             operatingHours: [OperatingHours]
             prefecture: String
             country: String!
-            officialPage: String!
+            officialPage: String
             imgUrl: String
             totalSeats: TotalSeats
             createdAt: String

@@ -3,6 +3,18 @@ const {typeDefs: restaurantTypeDefs} = require("./restaurantSchema");
 const {typeDefs: mosqueTypeDefs} = require("./mosqueSchema");
 const {typeDefs: eNumberTypeDefs} = require("./eNumberSchema");
 
+// The API has no authentication, so write operations are only exposed when the
+// database is the local Firestore emulator, never on the deployed API.
+const allowWrites = Boolean(process.env.FIRESTORE_EMULATOR_HOST);
+
+const mutationTypeDefs = `
+    type Mutation {
+        createRestaurant(restaurantInput: RestaurantInput): Restaurant
+        createMosque(mosqueInput: MosqueInput): Mosque
+        createENumber(input: ENumberInput!): ENumber
+    }
+`;
+
 const mainSchema = `
     ${restaurantTypeDefs}
     ${mosqueTypeDefs}
@@ -17,7 +29,7 @@ const mainSchema = `
         mosques(country: String!, prefectures:
         [String!], limit: Int!, offset: Int!): [Mosque]
 
-        allMosques(country:String!): [Restaurant]
+        allMosques(country:String!): [Mosque]
 
         enumbers: [ENumber!]!
 
@@ -26,15 +38,11 @@ const mainSchema = `
         getMosquesPrefectures(country: String!): [String!]!
     }
 
-    type Mutation {
-        createRestaurant(restaurantInput: RestaurantInput): Restaurant
-        createMosque(mosqueInput: MosqueInput): Mosque
-        createENumber(input: ENumberInput!): ENumber
-    }
+    ${allowWrites ? mutationTypeDefs : ""}
 
     schema {
         query: Query
-        mutation: Mutation
+        ${allowWrites ? "mutation: Mutation" : ""}
     }
 `;
 
