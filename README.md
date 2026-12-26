@@ -1,9 +1,9 @@
 # Halal World API
 
-The GraphQL API behind [Halal World](https://halal-world-dc9dd.web.app), a website for finding halal food and places to
+The GraphQL API behind [Halal World](https://halal-world.co.in), a website for finding halal food and places to
 pray in Japan, South Korea and Canada. It serves restaurants, mosques and food additives (E-numbers) from Firestore.
 
-- **Website:** https://halal-world-dc9dd.web.app
+- **Website:** https://halal-world.co.in
 - **Website code:** https://github.com/irfan106/halalworldfrontend
 - **API:** https://us-central1-halal-world-dc9dd.cloudfunctions.net/api/api-graph
 
