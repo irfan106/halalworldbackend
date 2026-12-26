@@ -1,0 +1,130 @@
+# Halal World API
+
+The GraphQL API behind [Halal World](https://halal-world-dc9dd.web.app), a website for finding halal food and places to
+pray in Japan, South Korea and Canada. It serves restaurants, mosques and food additives (E-numbers) from Firestore.
+
+- **Website:** https://halal-world-dc9dd.web.app
+- **Website code:** https://github.com/irfan106/halalworldfrontend
+- **API:** https://us-central1-halal-world-dc9dd.cloudfunctions.net/api/api-graph
+
+![The Halal World website, which uses this API](docs/website.webp)
+
+## What's in it
+
+| | Japan (`jp`) | South Korea (`sk`) | Canada (`cand`) | Total |
+| --- | --- | --- | --- | --- |
+| Restaurants | 942 | 361 | 30 | 1,333 |
+| Mosques and prayer rooms | 101 | 123 | 30 | 254 |
+
+There are also 390 food additives with their halal status. Counts are from December 2026.
+
+## Built with
+
+- [Express](https://expressjs.com) and [express-graphql](https://github.com/graphql/express-graphql)
+- [Cloud Functions for Firebase](https://firebase.google.com/docs/functions) on Node.js 22
+- [Cloud Firestore](https://firebase.google.com/docs/firestore)
+
+## Try it
+
+Open the API's address in a browser to get GraphiQL, where you can write a query and browse the schema.
+
+![GraphiQL with a query for restaurants in Kyoto and its result](docs/graphiql.webp)
+
+Or from a terminal:
+
+```sh
+curl https://us-central1-halal-world-dc9dd.cloudfunctions.net/api/api-graph \
+  -H "Content-Type: application/json" \
+  -d '{"query":"{ mosques(country: \"sk\", limit: 5, offset: 0) { name location } }"}'
+```
+
+### Queries
+
+| Query | Returns |
+| --- | --- |
+| `restaurants(country!, prefectures, limit!, offset!)` | One page of restaurants, in the chosen prefectures or in all of them |
+| `allrestaurant(country!)` | Every restaurant in a country |
+| `getRestaurantPrefectures(country!)` | Prefectures or provinces that have a restaurant |
+| `mosques(country!, prefectures, limit!, offset!)` | One page of mosques and prayer rooms |
+| `allMosques(country!)` | Every mosque and prayer room in a country |
+| `getMosquesPrefectures(country!)` | Prefectures or provinces that have a mosque |
+| `enumbers` | Every food additive |
+
+`country` is `jp`, `sk` or `cand`. All fields are in
+[`functions/graphql/schema`](functions/graphql/schema).
+
+### The live API is read-only
+
+The API has no sign-in, so it doesn't offer any way to change data. `createRestaurant`, `createMosque` and
+`createENumber` exist only when it runs against the local Firestore emulator. To change live data, use the
+[Firebase console](https://console.firebase.google.com/project/halal-world-dc9dd/firestore).
+
+## Run it on your computer
+
+You need:
+
+- [Node.js](https://nodejs.org) 22 or newer
+- The [Firebase CLI](https://firebase.google.com/docs/cli): `npm install -g firebase-tools`
+- [Java](https://adoptium.net) 21 or newer. The API doesn't use it, but Firebase's local copy of Firestore does.
+
+You don't need a key file or access to the Firebase project.
+
+1. Install the packages:
+
+   ```sh
+   git clone https://github.com/irfan106/halalworldbackend.git
+   cd halalworldbackend
+   npm install
+   npm --prefix functions install
+   ```
+
+2. Start the API and a local Firestore:
+
+   ```sh
+   npm run dev
+   ```
+
+3. In a second terminal, copy the live listings into the local Firestore. This only reads from the live API.
+
+   ```sh
+   npm run seed
+   ```
+
+The API is now at http://localhost:5001/demo-halal-world/us-central1/api/api-graph. The local Firestore starts empty
+each time, so run `npm run seed` again after a restart.
+
+To use it with the website, see
+[Use a local backend instead](https://github.com/irfan106/halalworldfrontend#use-a-local-backend-instead).
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Starts the API and a local Firestore |
+| `npm run seed` | Fills the local Firestore from the live API |
+| `npm --prefix functions run lint` | Checks code style. Deploying runs this too and stops if it fails. |
+
+## Deploy
+
+You need access to the `halal-world-dc9dd` Firebase project.
+
+```sh
+firebase deploy --only functions
+```
+
+The deployed function uses its own Google Cloud service account, so no key file is needed. Never commit one.
+
+## Where things are
+
+```
+functions/
+  index.js             The Cloud Function: Express and the /api-graph address
+  graphql/schema/      Types and queries
+  graphql/resolvers/   Reading each kind of listing from Firestore
+scripts/
+  seed-emulator.js     Copies live listings into the local Firestore
+firebase.json          Function and emulator settings
+```
+
+`app.js` is an older way to run the API without Firebase's tools. It needs a service account key and reads the live
+database, so use `npm run dev` instead. The top-level `graphql/` folder is an older copy that nothing uses.
