@@ -15,13 +15,14 @@ global.firestoreDB = db;
 
 const graphQLSchema = require("./graphql/schema/rootSchema");
 const graphQLResolvers = require("./graphql/resolvers/rootResolver");
+const {readLabel} = require("./readLabel");
 
 const app = express();
 
 app.use(cors({origin: true}));
 
-// Body Parser
-app.use(bodyParser.json());
+// Body Parser. A photo of a label is up to 4 MB.
+app.use(bodyParser.json({limit: "5mb"}));
 
 // GraphQL Endpoint
 app.use(
@@ -32,6 +33,9 @@ app.use(
       graphiql: true,
     }),
 );
+
+// Photo of a label in, its text out
+app.post("/read-label", readLabel);
 
 // Root route (optional)
 app.get("/", (req, res) => {

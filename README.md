@@ -114,11 +114,23 @@ firebase deploy --only functions
 
 The deployed function uses its own Google Cloud service account, so no key file is needed. Never commit one.
 
+## Reading photos of labels
+
+`POST /read-label` takes `{"image": "<JPEG in base64>"}` and answers `{"text": "..."}`. It passes the photo to
+[Google Cloud Vision](https://cloud.google.com/vision/docs/ocr) and doesn't save it.
+
+- The project needs the Cloud Vision API turned on. The function uses its own service account, so there is no key.
+- Google reads 1,000 photos a month for free. The function stops at 900 a month and 90 a day, counted in the
+  `labelReads` collection, so it doesn't cost anything.
+- One visitor can send ten photos in ten minutes.
+- The emulator has no Google account, so there it checks the photo and then answers `{"reason": "reader"}`.
+
 ## Where things are
 
 ```
 functions/
-  index.js             The Cloud Function: Express and the /api-graph address
+  index.js             The Cloud Function: Express, /api-graph and /read-label
+  readLabel.js         Reads the text in a photo of a food label
   graphql/schema/      Types and queries
   graphql/resolvers/   Reading each kind of listing from Firestore
 scripts/
