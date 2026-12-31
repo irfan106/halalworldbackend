@@ -9,6 +9,7 @@ const MONTH_LIMIT = 900;
 const DAY_LIMIT = 90;
 const VISITOR_LIMIT = 10;
 const VISITOR_MINUTES = 10;
+const VISITOR_DAY_LIMIT = 30;
 const MAX_BASE64 = 4 * 1024 * 1024;
 
 const SITES = [
@@ -22,11 +23,32 @@ const isLocal = process.env.FUNCTIONS_EMULATOR === "true";
 const recent = new Map();
 const isTooFast = (visitor, now = Date.now()) => {
   const since = now - VISITOR_MINUTES * 60 * 1000;
+  const dayAgo = now - 24 * 60 * 60 * 1000;
   if (recent.size > 5000) recent.clear();
-  const times = (recent.get(visitor) || []).filter((time) => time > since);
-  if (times.length >= VISITOR_LIMIT) return true;
+  const times = (recent.get(visitor) || []).filter((time) => time > dayAgo);
+  const justNow = times.filter((time) => time > since);
+  if (justNow.length >= VISITOR_LIMIT) return true;
+  if (times.length >= VISITOR_DAY_LIMIT) return true;
   recent.set(visitor, [...times, now]);
   return false;
+};
+
+// Anyone can send an X-Forwarded-For header. Google adds the real address to
+// the end of it, so only the last one counts. Homes get a whole block of IPv6
+// addresses, which is why those are cut to the part that stays the same.
+const getVisitor = (req) => {
+  const forwarded = (req.get("x-forwarded-for") || "").split(",");
+  const address = forwarded[forwarded.length - 1].trim() || req.ip || "";
+  return address.includes(":") ?
+    address.split(":").slice(0, 4).join(":") : address;
+};
+
+// A whole JPEG, so that junk doesn't use up one of the month's photos.
+const isPhoto = (image) => {
+  if (typeof image !== "string" || !image.startsWith("/9j/")) return false;
+  const bytes = Buffer.from(image, "base64");
+  const end = bytes.subarray(-2);
+  return bytes.length > 2000 && end[0] === 0xff && end[1] === 0xd9;
 };
 
 // Google counts its free months in Pacific time.
@@ -79,13 +101,9 @@ const readLabel = async (req, res) => {
     return fail(403, "site");
   }
   const image = req.body && req.body.image;
-  // A JPEG in base64 always starts with /9j/.
-  if (typeof image !== "string" || !image.startsWith("/9j/")) {
-    return fail(400, "photo");
-  }
-  if (image.length > MAX_BASE64) return fail(413, "size");
-  const visitor = (req.get("x-forwarded-for") || req.ip || "").split(",")[0];
-  if (isTooFast(visitor)) return fail(429, "fast");
+  if (image && image.length > MAX_BASE64) return fail(413, "size");
+  if (!isPhoto(image)) return fail(400, "photo");
+  if (isTooFast(getVisitor(req))) return fail(429, "fast");
   try {
     if (!await takePlace(global.firestoreDB)) return fail(429, "limit");
     return res.json({text: await askGoogle(image)});
@@ -95,4 +113,4 @@ const readLabel = async (req, res) => {
   }
 };
 
-module.exports = {readLabel, takePlace, isTooFast};
+module.exports = {readLabel, takePlace, isTooFast, getVisitor, isPhoto};
