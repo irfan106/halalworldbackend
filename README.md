@@ -125,12 +125,25 @@ The deployed function uses its own Google Cloud service account, so no key file 
 - One visitor can send ten photos in ten minutes.
 - The emulator has no Google account, so there it checks the photo and then answers `{"reason": "reader"}`.
 
+## Ingredients of Korean products
+
+`GET /korea-product?code=8801111187992` answers `{"code", "name", "brand", "ingredients", "updated"}`. The site asks it
+only for Korean barcodes that Open Food Facts has no ingredients for. The data is Korea's Ministry of Food and Drug
+Safety open data: [C005](https://www.foodsafetykorea.go.kr/api/openApiInfo.do?svc_no=C005) for the barcode and
+[C002](https://www.foodsafetykorea.go.kr/api/openApiInfo.do?svc_no=C002) for the ingredients.
+
+- It needs a free key from foodsafetykorea.go.kr. Until there is one, it answers `{"reason": "off"}` and the site works
+  as before.
+- Put the key in `functions/.env` as `KOREA_FOOD_KEY=...`, then deploy the functions. Git ignores that file.
+- A key may ask for 500 barcodes a day, so answers are kept in memory for a day.
+
 ## Where things are
 
 ```
 functions/
-  index.js             The Cloud Function: Express, /api-graph and /read-label
+  index.js             The Cloud Function: Express, /api-graph, /read-label and /korea-product
   readLabel.js         Reads the text in a photo of a food label
+  koreaProduct.js      Finds the ingredients of a Korean product
   graphql/schema/      Types and queries
   graphql/resolvers/   Reading each kind of listing from Firestore
 scripts/

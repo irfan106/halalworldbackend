@@ -1,2 +1,5 @@
 node_modules/
 *.local
+# Keys, such as KOREA_FOOD_KEY
+.env
+.env.*

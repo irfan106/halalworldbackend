@@ -20,18 +20,20 @@ const isLocal = process.env.FUNCTIONS_EMULATOR === "true";
 
 // One busy visitor shouldn't use up everyone's photos. This is kept in memory,
 // so nothing about visitors is stored.
-const recent = new Map();
-const isTooFast = (visitor, now = Date.now()) => {
-  const since = now - VISITOR_MINUTES * 60 * 1000;
-  const dayAgo = now - 24 * 60 * 60 * 1000;
-  if (recent.size > 5000) recent.clear();
-  const times = (recent.get(visitor) || []).filter((time) => time > dayAgo);
-  const justNow = times.filter((time) => time > since);
-  if (justNow.length >= VISITOR_LIMIT) return true;
-  if (times.length >= VISITOR_DAY_LIMIT) return true;
-  recent.set(visitor, [...times, now]);
-  return false;
+const createLimiter = (limit, dayLimit) => {
+  const recent = new Map();
+  return (visitor, now = Date.now()) => {
+    const since = now - VISITOR_MINUTES * 60 * 1000;
+    const dayAgo = now - 24 * 60 * 60 * 1000;
+    if (recent.size > 5000) recent.clear();
+    const times = (recent.get(visitor) || []).filter((time) => time > dayAgo);
+    const justNow = times.filter((time) => time > since);
+    if (justNow.length >= limit || times.length >= dayLimit) return true;
+    recent.set(visitor, [...times, now]);
+    return false;
+  };
 };
+const isTooFast = createLimiter(VISITOR_LIMIT, VISITOR_DAY_LIMIT);
 
 // Anyone can send an X-Forwarded-For header. Google adds the real address to
 // the end of it, so only the last one counts. Homes get a whole block of IPv6
@@ -95,11 +97,11 @@ const askGoogle = async (image) => {
   return result.fullTextAnnotation ? result.fullTextAnnotation.text : "";
 };
 
+const isOurSite = (req) => isLocal || SITES.includes(req.get("origin"));
+
 const readLabel = async (req, res) => {
   const fail = (status, reason) => res.status(status).json({reason});
-  if (!isLocal && !SITES.includes(req.get("origin"))) {
-    return fail(403, "site");
-  }
+  if (!isOurSite(req)) return fail(403, "site");
   const image = req.body && req.body.image;
   if (image && image.length > MAX_BASE64) return fail(413, "size");
   if (!isPhoto(image)) return fail(400, "photo");
@@ -113,4 +115,12 @@ const readLabel = async (req, res) => {
   }
 };
 
-module.exports = {readLabel, takePlace, isTooFast, getVisitor, isPhoto};
+module.exports = {
+  readLabel,
+  takePlace,
+  isTooFast,
+  createLimiter,
+  isOurSite,
+  getVisitor,
+  isPhoto,
+};

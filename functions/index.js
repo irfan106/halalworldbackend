@@ -16,6 +16,7 @@ global.firestoreDB = db;
 const graphQLSchema = require("./graphql/schema/rootSchema");
 const graphQLResolvers = require("./graphql/resolvers/rootResolver");
 const {readLabel} = require("./readLabel");
+const {koreaProduct} = require("./koreaProduct");
 
 const app = express();
 
@@ -36,6 +37,9 @@ app.use(
 
 // Photo of a label in, its text out
 app.post("/read-label", readLabel);
+
+// Korean barcode in, its ingredients from the government's data out
+app.get("/korea-product", koreaProduct);
 
 // Root route (optional)
 app.get("/", (req, res) => {
