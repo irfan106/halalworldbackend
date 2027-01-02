@@ -7,9 +7,11 @@ const admin = require("firebase-admin");
 const VISION = "https://vision.googleapis.com/v1/images:annotate";
 const MONTH_LIMIT = 900;
 const DAY_LIMIT = 90;
+// So that someone who uses them up on purpose stops it for an hour, not a day.
+const HOUR_LIMIT = 25;
 const VISITOR_LIMIT = 10;
 const VISITOR_MINUTES = 10;
-const VISITOR_DAY_LIMIT = 30;
+const VISITOR_DAY_LIMIT = 20;
 const MAX_BASE64 = 4 * 1024 * 1024;
 
 const SITES = [
@@ -59,15 +61,25 @@ const today = () =>
       .format(new Date());
 
 // Counts the photo before it is sent, so two at once can't pass the limit.
-const takePlace = (db) => {
+const takePlace = (db, now = Date.now()) => {
   const day = today();
+  const hour = Math.floor(now / (60 * 60 * 1000));
   const month = db.collection("labelReads").doc(day.slice(0, 7));
   return db.runTransaction(async (transaction) => {
     const saved = (await transaction.get(month)).data() || {};
     const total = saved.total || 0;
     const onDay = (saved.day === day && saved.onDay) || 0;
-    if (total >= MONTH_LIMIT || onDay >= DAY_LIMIT) return false;
-    transaction.set(month, {total: total + 1, day, onDay: onDay + 1});
+    const inHour = (saved.hour === hour && saved.inHour) || 0;
+    if (total >= MONTH_LIMIT || onDay >= DAY_LIMIT || inHour >= HOUR_LIMIT) {
+      return false;
+    }
+    transaction.set(month, {
+      total: total + 1,
+      day,
+      onDay: onDay + 1,
+      hour,
+      inHour: inHour + 1,
+    });
     return true;
   });
 };
@@ -116,6 +128,7 @@ const readLabel = async (req, res) => {
 };
 
 module.exports = {
+  SITES,
   readLabel,
   takePlace,
   isTooFast,

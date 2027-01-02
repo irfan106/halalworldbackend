@@ -3,6 +3,9 @@
 The GraphQL API behind [Halal World](https://halal-world.co.in), a website for finding halal food and places to
 pray in Japan, South Korea and Canada. It serves restaurants, mosques and food additives (E-numbers) from Firestore.
 
+The website asks for the lists once, when it is built, and visitors get them from there. This API answers that build,
+photos of labels, reports and the admin page.
+
 - **Website:** https://halal-world.co.in
 - **Website code:** https://github.com/irfan106/halalworldfrontend
 - **API:** https://us-central1-halal-world-dc9dd.cloudfunctions.net/api/api-graph
@@ -26,11 +29,7 @@ There are also 390 food additives with their halal status. Counts are from Decem
 
 ## Try it
 
-Open the API's address in a browser to get GraphiQL, where you can write a query and browse the schema.
-
-![GraphiQL with a query for restaurants in Kyoto and its result](docs/graphiql.webp)
-
-Or from a terminal:
+From a terminal:
 
 ```sh
 curl https://us-central1-halal-world-dc9dd.cloudfunctions.net/api/api-graph \
@@ -52,6 +51,19 @@ curl https://us-central1-halal-world-dc9dd.cloudfunctions.net/api/api-graph \
 
 `country` is `jp`, `sk` or `cand`. All fields are in
 [`functions/graphql/schema`](functions/graphql/schema).
+
+When you [run it on your computer](#run-it-on-your-computer), open the API's address in a browser to get GraphiQL, where
+you can write a query and browse the schema. The live API doesn't offer it.
+
+![GraphiQL with a query for restaurants in Kyoto and its result](docs/graphiql.webp)
+
+### Limits
+
+- One question may ask for three lists and 40 fields, in up to 3,000 characters.
+- One visitor may ask 120 questions in ten minutes and 1,000 a day.
+- Lists stay in memory for ten minutes, so a change in Firestore can take that long to show here.
+- Any website may read the lists. Only Halal World's own pages may send label photos or use the admin page from a browser.
+- At most five copies of the function run at once, which keeps a flood of requests from costing money.
 
 ### The GraphQL API is read-only
 
@@ -124,7 +136,8 @@ The deployed function uses its own Google Cloud service account, so no key file 
 - The project needs the Cloud Vision API turned on. The function uses its own service account, so there is no key.
 - Google reads 1,000 photos a month for free. The function stops at 900 a month and 90 a day, counted in the
   `labelReads` collection, so it doesn't cost anything.
-- One visitor can send ten photos in ten minutes.
+- One visitor can send ten photos in ten minutes and 20 a day. Everyone together can send 25 an hour, so one person
+  can't use up the day.
 - The emulator has no Google account, so there it checks the photo and then answers `{"reason": "reader"}`.
 
 ## Ingredients of Korean products
@@ -164,12 +177,14 @@ themselves stay as they are: every correction is kept beside them and the websit
 ```
 functions/
   index.js             The Cloud Function: Express, /api-graph, /read-label, /korea-product, /listings and /admin
+  listStore.js         Reads the lists from Firestore and keeps them in memory
+  graphqlRules.js      How much one question may ask for
   readLabel.js         Reads the text in a photo of a food label
   listings.js          Reports, photos and corrections
   listingRules.js      What a correction may contain
   koreaProduct.js      Finds the ingredients of a Korean product
   graphql/schema/      Types and queries
-  graphql/resolvers/   Reading each kind of listing from Firestore
+  graphql/resolvers/   Answers each query from the lists in memory
 scripts/
   seed-emulator.js     Copies live listings into the local Firestore
 firebase.json          Function and emulator settings
