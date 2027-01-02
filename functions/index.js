@@ -15,7 +15,7 @@ global.firestoreDB = db;
 
 const graphQLSchema = require("./graphql/schema/rootSchema");
 const graphQLResolvers = require("./graphql/resolvers/rootResolver");
-const {hideOurErrors, isTooLong, liveRules} = require("./graphqlRules");
+const {checkQuestion, hideOurErrors, liveRules} = require("./graphqlRules");
 const {
   SITES,
   createLimiter,
@@ -74,9 +74,9 @@ app.use("/api-graph", forAnyone, (req, res) => {
   if (!isLocal && isAskingTooFast(getVisitor(req))) {
     return fail(429, "Too many questions. Try again in ten minutes.");
   }
-  if (isTooLong((req.body || {}).query) || isTooLong(req.query.query)) {
-    return fail(413, "This question is too long.");
-  }
+  const {status} = checkQuestion(req);
+  if (status === 413) return fail(status, "This question is too long.");
+  if (status === 400) return fail(status, "Send the question as JSON.");
   return answerQuestion(req, res);
 });
 

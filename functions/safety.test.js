@@ -72,6 +72,31 @@ test("one question can't ask for many lists or many copies", async () => {
   assert.equal((await ask(`{ ${LIST} } #${"x".repeat(4000)}`)).status, 413);
 });
 
+test("a question can't hide its size", async () => {
+  const many = Array.from({length: 30}, (_, i) => `a${i}: name`).join(" ");
+  const spread = await ask(`{ restaurants(country: "jp", limit: 9, offset: 0)
+    { ...F } } fragment F on Restaurant { ${many} }`, "10.0.1.1");
+  assert.equal(spread.status, 400);
+  assert.match(spread.body.errors[0].message, /no fragments/);
+
+  const long = `{ ${LIST} }${" ".repeat(4000)}`;
+  const send = async (path, type, body) => (await fetch(base + path, {
+    method: body ? "POST" : "GET", body,
+    headers: {"content-type": type, "x-forwarded-for": "10.0.1.2"},
+  })).status;
+  const json = "application/json";
+  const address = `query=${encodeURIComponent(long)}`;
+  assert.equal(await send("/api-graph", json, JSON.stringify({query: long})),
+      413);
+  assert.equal(await send("/api-graph", json, JSON.stringify({query: [long]})),
+      400);
+  assert.equal(await send("/api-graph", "application/graphql", long), 400);
+  assert.equal(await send(`/api-graph?${address}`, json), 413);
+  assert.equal(await send(`/api-graph?${address}&query=x`, json), 413);
+  assert.equal(await send(`/api-graph?${"a&".repeat(1001)}${address}`, json),
+      413);
+});
+
 test("nobody can change data or read the plan of the API", async () => {
   const change = "mutation { createMosque(mosqueInput: " +
     "{name: \"x\", country: \"jp\"}) { _id } }";

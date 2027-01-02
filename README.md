@@ -59,7 +59,7 @@ you can write a query and browse the schema. The live API doesn't offer it.
 
 ### Limits
 
-- One question may ask for three lists and 40 fields, in up to 3,000 characters.
+- One question may ask for three lists and 40 fields, in up to 3,000 characters and without fragments.
 - One visitor may ask 120 questions in ten minutes and 1,000 a day.
 - Lists stay in memory for ten minutes, so a change in Firestore can take that long to show here.
 - Any website may read the lists. Only Halal World's own pages may send label photos or use the admin page from a browser.

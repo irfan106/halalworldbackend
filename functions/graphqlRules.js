@@ -19,11 +19,32 @@ const limitFields = (context) => {
             new GraphQLError("This question asks for too much at once.", node));
       }
     },
+    // A fragment is written once and can be used many times, which would get
+    // around the count above. The site doesn't use them.
+    FragmentDefinition: (node) => {
+      context.reportError(
+          new GraphQLError("Write the fields out: no fragments here.", node));
+      return false;
+    },
   };
 };
 
-const isTooLong = (query) =>
-  typeof query === "string" && query.length > MAX_LENGTH;
+const isMissing = (value) => value === undefined || value === null;
+
+// Looks at the same text that express-graphql will run: the first `query` in
+// the address, or the one in the body. Anything that isn't plain text, or that
+// it would have to read by itself, is refused.
+const checkQuestion = ({method, url, body}) => {
+  const inAddress = new URLSearchParams(url.split("?")[1]).get("query");
+  const isForm = typeof body === "object" && !Buffer.isBuffer(body);
+  if (!isMissing(body) && !isForm) return {status: 400};
+  if (method === "POST" && isMissing(body)) return {status: 400};
+  const questions = [inAddress, (body || {}).query]
+      .filter((text) => !isMissing(text));
+  if (questions.some((text) => typeof text !== "string")) return {status: 400};
+  const isLong = questions.some((text) => text.length > MAX_LENGTH);
+  return {status: isLong ? 413 : 200};
+};
 
 // Mistakes in the question are explained. Ours stay in the log.
 const hideOurErrors = (error) => {
@@ -34,7 +55,7 @@ const hideOurErrors = (error) => {
 
 module.exports = {
   hideOurErrors,
-  isTooLong,
+  checkQuestion,
   liveRules: [limitFields, NoSchemaIntrospectionCustomRule],
   limitFields,
 };
