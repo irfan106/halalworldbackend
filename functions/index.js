@@ -17,6 +17,7 @@ const graphQLSchema = require("./graphql/schema/rootSchema");
 const graphQLResolvers = require("./graphql/resolvers/rootResolver");
 const {readLabel} = require("./readLabel");
 const {koreaProduct} = require("./koreaProduct");
+const {visitors, office} = require("./listings");
 
 const app = express();
 
@@ -40,6 +41,10 @@ app.post("/read-label", readLabel);
 
 // Korean barcode in, its ingredients from the government's data out
 app.get("/korea-product", koreaProduct);
+
+// Visitors' answers and photos, and the admin page that goes through them
+app.use("/listings", visitors);
+app.use("/admin", office);
 
 // Root route (optional)
 app.get("/", (req, res) => {

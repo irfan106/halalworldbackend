@@ -6,7 +6,7 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "start": "node app.js",
-    "dev": "firebase emulators:start --only functions,firestore --project demo-halal-world",
+    "dev": "firebase emulators:start --only functions,firestore,auth --project demo-halal-world",
     "seed": "node scripts/seed-emulator.js"
   },
   "author": "",

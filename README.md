@@ -53,10 +53,11 @@ curl https://us-central1-halal-world-dc9dd.cloudfunctions.net/api/api-graph \
 `country` is `jp`, `sk` or `cand`. All fields are in
 [`functions/graphql/schema`](functions/graphql/schema).
 
-### The live API is read-only
+### The GraphQL API is read-only
 
-The API has no sign-in, so it doesn't offer any way to change data. `createRestaurant`, `createMosque` and
-`createENumber` exist only when it runs against the local Firestore emulator. To change live data, use the
+It has no sign-in, so it doesn't offer any way to change data. `createRestaurant`, `createMosque` and
+`createENumber` exist only when it runs against the local Firestore emulator. Live listings are corrected on the
+website's [admin page](#corrections-reports-and-photos) or in the
 [Firebase console](https://console.firebase.google.com/project/halal-world-dc9dd/firestore).
 
 ## Run it on your computer
@@ -100,8 +101,9 @@ To use it with the website, see
 
 | Command | What it does |
 | --- | --- |
-| `npm run dev` | Starts the API and a local Firestore |
+| `npm run dev` | Starts the API, a local Firestore and a local sign-in |
 | `npm run seed` | Fills the local Firestore from the live API |
+| `npm --prefix functions test` | Runs the tests |
 | `npm --prefix functions run lint` | Checks code style. Deploying runs this too and stops if it fails. |
 
 ## Deploy
@@ -137,12 +139,34 @@ Safety open data: [C005](https://www.foodsafetykorea.go.kr/api/openApiInfo.do?sv
 - Put the key in `functions/.env` as `KOREA_FOOD_KEY=...`, then deploy the functions. Git ignores that file.
 - A key may ask for 500 barcodes a day, so answers are kept in memory for a day.
 
+## Corrections, reports and photos
+
+Visitors can say that a listing is right or wrong and send photos. Administrators can correct listings. The listings
+themselves stay as they are: every correction is kept beside them and the website puts the two together.
+
+| Address | What it does |
+| --- | --- |
+| `GET /listings/updates` | Corrections, added places, approved photos and the days visitors confirmed a listing |
+| `POST /listings/report` | `{"id", "type", "country", "answer"}`: a listing is right, closed, moved, no longer halal or otherwise wrong |
+| `POST /listings/photo` | A JPEG in base64, up to 600 KB, which waits for approval |
+| `GET /listings/photo/:id` | An approved photo |
+| `/admin/*` | Reports, photos and corrections, for administrators only |
+
+- Administrators sign in with Google. Put their email addresses in `functions/.env.halal-world-dc9dd` as `ADMIN_EMAILS=...`, separated by
+  commas, then deploy the functions. Git ignores that file. Until then nobody can use `/admin`.
+- The emulator accepts `admin@example.com`.
+- Limits on how much one visitor and everyone together can send keep this within Firebase's free amounts. They are at the
+  top of [`functions/listings.js`](functions/listings.js).
+- Nothing about the visitor is stored. Firestore collections: `site`, `reports`, `photos` and `changeLog`.
+
 ## Where things are
 
 ```
 functions/
-  index.js             The Cloud Function: Express, /api-graph, /read-label and /korea-product
+  index.js             The Cloud Function: Express, /api-graph, /read-label, /korea-product, /listings and /admin
   readLabel.js         Reads the text in a photo of a food label
+  listings.js          Reports, photos and corrections
+  listingRules.js      What a correction may contain
   koreaProduct.js      Finds the ingredients of a Korean product
   graphql/schema/      Types and queries
   graphql/resolvers/   Reading each kind of listing from Firestore
